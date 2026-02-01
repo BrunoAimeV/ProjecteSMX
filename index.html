@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Códigos QR</title>
+    <link rel="stylesheet" href="./css/index.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="./src/js/codi-QR.js"></script>
+
+    <div class="container">
+        <header>
+            <h1>Generador de Códigos QR</h1>
+            <p>Convierte texto, enlaces e imágenes en códigos QR fácilmente</p>
+            <div class="offline-indicator" id="offline-indicator">
+                <i class="fas fa-wifi"></i> Modo sin conexión
+            </div>
+        </header>
+        
+        <div class="app-container">
+            <div class="input-section">
+                <h2 class="section-title">Crear Código QR</h2>
+                
+                <div class="tabs">
+                    <div class="tab active" data-tab="text">Texto</div>
+                    <div class="tab" data-tab="url">Enlace</div>
+                    <div class="tab" data-tab="image">Imagen</div>
+                </div>
+                
+                <div class="tab-content active" id="text-tab">
+                    <div class="input-group">
+                        <label for="text-input">Texto para convertir</label>
+                        <textarea id="text-input" placeholder="Escribe el texto que quieres convertir en código QR..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="url-tab">
+                    <div class="input-group">
+                        <label for="url-input">URL para convertir</label>
+                        <input type="url" id="url-input" placeholder="https://ejemplo.com">
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="image-tab">
+                    <div class="input-group">
+                        <label>Subir imagen</label>
+                        <div class="file-input-container">
+                            <input type="file" id="image-input" accept="image/*">
+                            <div class="file-input-label">
+                                <i class="fas fa-cloud-upload-alt"></i> Selecciona una imagen
+                            </div>
+                        </div>
+                        <div class="file-name" id="file-name">No se ha seleccionado ningún archivo</div>
+                    </div>
+                </div>
+                
+                <div class="input-group">
+                    <label for="qr-size">Tamaño del código QR</label>
+                    <select id="qr-size">
+                        <option value="200">Pequeño (200x200)</option>
+                        <option value="300" selected>Mediano (300x300)</option>
+                        <option value="400">Grande (400x400)</option>
+                        <option value="500">Extra grande (500x500)</option>
+                    </select>
+                </div>
+                
+                <div class="input-group">
+                    <label for="qr-color">Color del código QR</label>
+                    <input type="color" id="qr-color" value="#000000">
+                </div>
+                
+                <div class="input-group">
+                    <label for="folder-name">Carpeta de guardado (opcional)</label>
+                    <input type="text" id="folder-name" placeholder="Nombre de carpeta (ej: Trabajo, Personal)">
+                </div>
+                
+                <button id="generate-btn" class="btn btn-full">
+                    <i class="fas fa-qrcode"></i> Generar Código QR
+                </button>
+            </div>
+            
+            <div class="output-section">
+                <h2 class="section-title">Código QR Generado</h2>
+                
+                <div class="qr-code-container">
+                    <div class="qr-code" id="qr-code">
+                        <div class="qr-placeholder">
+                            <i class="fas fa-qrcode"></i>
+                            <p>Tu código QR aparecerá aquí</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button id="download-btn" class="btn btn-success" disabled>
+                        <i class="fas fa-download"></i> Descargar
+                    </button>
+                    <button id="save-device-btn" class="btn" disabled>
+                        <i class="fas fa-save"></i> Guardar en dispositivo
+                    </button>
+                    <button id="share-btn" class="btn" disabled>
+                        <i class="fas fa-share-alt"></i> Compartir
+                    </button>
+                    <button id="clear-btn" class="btn btn-clear">
+                        <i class="fas fa-trash"></i> Limpiar
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="history-section">
+            <div class="history-header">
+                <h2 class="section-title">Historial de Códigos QR</h2>
+                <div class="history-actions">
+                    <button id="export-history" class="btn btn-small">
+                        <i class="fas fa-file-export"></i> Exportar
+                    </button>
+                    <button id="clear-history" class="btn btn-small btn-clear">
+                        <i class="fas fa-trash"></i> Limpiar
+                    </button>
+                </div>
+            </div>
+            <div class="history-list" id="history-list">
+                <!-- Los códigos QR generados aparecerán aquí -->
+            </div>
+        </div>
+        
+        <div class="saved-files-section" id="saved-files-section" style="display: none;">
+            <div class="section-title">Archivos Guardados en el Dispositivo</div>
+            <div class="files-list" id="files-list">
+                <!-- Los archivos guardados aparecerán aquí -->
+            </div>
+        </div>
+        
+        <footer>
+            <p>Generador de Códigos QR &copy; 2023 - Funciona sin conexión - Guarda en tu dispositivo</p>
+            <p class="storage-info" id="storage-info"></p>
+        </footer>
+    </div>
+
+    <!-- Modal para configuración de guardado -->
+    <div class="modal" id="save-modal">
+        <div class="modal-content">
+            <h3>Guardar Código QR en el Dispositivo</h3>
+            <div class="input-group">
+                <label for="save-filename">Nombre del archivo</label>
+                <input type="text" id="save-filename" value="codigo-qr">
+            </div>
+            <div class="input-group">
+                <label for="save-format">Formato de archivo</label>
+                <select id="save-format">
+                    <option value="png">PNG (Recomendado)</option>
+                    <option value="jpg">JPG</option>
+                    <option value="svg">SVG (Vectorial)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label for="save-folder">Carpeta de destino</label>
+                <select id="save-folder">
+                    <option value="downloads">Descargas</option>
+                    <option value="pictures">Imágenes</option>
+                    <option value="documents">Documentos</option>
+                    <option value="custom">Carpeta personalizada...</option>
+                </select>
+            </div>
+            <div class="input-group" id="custom-folder-group" style="display: none;">
+                <label for="custom-folder-name">Nombre de carpeta personalizada</label>
+                <input type="text" id="custom-folder-name" placeholder="Ej: Mis Códigos QR">
+            </div>
+            <div class="modal-buttons">
+                <button id="cancel-save" class="btn btn-clear">Cancelar</button>
+                <button id="confirm-save" class="btn btn-success">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
