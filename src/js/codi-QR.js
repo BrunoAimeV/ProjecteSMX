@@ -4,20 +4,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const sizeSelect = document.getElementById("qr-size");
     const colorInput = document.getElementById("qr-color");
     const downloadBtn = document.getElementById("download-btn");
-    const saveBtn = document.getElementById("save-btn");
     const clearBtn = document.getElementById("clear-btn");
     const shareBtn = document.getElementById("share-btn");
     const textInput = document.getElementById("text-input");
     const urlInput = document.getElementById("url-input");
     const imageInput = document.getElementById("image-input");
     const fileName = document.getElementById("file-name");
-    const saveModal = document.getElementById("save-modal");
-    const cancelSave = document.getElementById("cancel-save");
-    const confirmSave = document.getElementById("confirm-save");
-    const saveFilename = document.getElementById("save-filename");
-    const saveFormat = document.getElementById("save-format");
-    const saveFolder = document.getElementById("save-folder");
-    const customFolderGroup = document.getElementById("custom-folder-group");
     const historyList = document.getElementById("history-list");
     const clearHistoryBtn = document.getElementById("clear-history");
     const exportHistoryBtn = document.getElementById("export-history");
@@ -61,14 +53,6 @@ document.addEventListener("DOMContentLoaded", () => {
             fileName.textContent = "📷 " + selectedImage.name;
         } else {
             fileName.textContent = "Ningún archivo seleccionado";
-        }
-    });
-
-    saveFolder.addEventListener("change", () => {
-        if (saveFolder.value === "custom") {
-            customFolderGroup.style.display = "block";
-        } else {
-            customFolderGroup.style.display = "none";
         }
     });
 
@@ -124,7 +108,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setTimeout(() => {
             downloadBtn.disabled = false;
-            saveBtn.disabled = false;
             shareBtn.disabled = false;
             
             guardarEnHistorial(texto, tipo);
@@ -186,7 +169,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 qrContainer.appendChild(img);
                 
                 downloadBtn.disabled = false;
-                saveBtn.disabled = false;
                 shareBtn.disabled = false;
                 
                 mostrarMensaje("QR cargado del historial");
@@ -209,46 +191,6 @@ document.addEventListener("DOMContentLoaded", () => {
         a.click();
         
         mostrarMensaje("Descargando QR...");
-    });
-
-    saveBtn.addEventListener("click", () => {
-        const img = qrContainer.querySelector("img");
-        if (!img) {
-            alert("Primero genera un código QR");
-            return;
-        }
-        
-        saveModal.style.display = "flex";
-    });
-
-    confirmSave.addEventListener("click", () => {
-        const img = qrContainer.querySelector("img");
-        if (!img) return;
-        
-        let nombreArchivo = saveFilename.value.trim() || "codigo-qr";
-        const formato = saveFormat.value;
-        
-        if (formato === "png") nombreArchivo += ".png";
-        else if (formato === "jpg") nombreArchivo += ".jpg";
-        else if (formato === "svg") nombreArchivo += ".svg";
-        
-        const a = document.createElement("a");
-        a.href = img.src;
-        a.download = nombreArchivo;
-        a.click();
-        
-        saveModal.style.display = "none";
-        mostrarMensaje("QR guardado en el dispositivo");
-    });
-
-    cancelSave.addEventListener("click", () => {
-        saveModal.style.display = "none";
-    });
-
-    window.addEventListener("click", (e) => {
-        if (e.target === saveModal) {
-            saveModal.style.display = "none";
-        }
     });
 
     if (clearHistoryBtn) {
@@ -297,7 +239,6 @@ document.addEventListener("DOMContentLoaded", () => {
         qrContainer.innerHTML = '<div class="qr-placeholder"><i class="fas fa-qrcode"></i><p>Tu QR aparecerá aquí</p></div>';
         
         downloadBtn.disabled = true;
-        saveBtn.disabled = true;
         shareBtn.disabled = true;
         
         mostrarMensaje("Campos limpiados");
@@ -379,6 +320,5 @@ document.addEventListener("DOMContentLoaded", () => {
     actualizarEstadoOffline();
 
     downloadBtn.disabled = true;
-    saveBtn.disabled = true;
     shareBtn.disabled = true;
 });
