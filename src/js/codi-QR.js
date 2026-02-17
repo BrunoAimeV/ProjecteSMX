@@ -1,22 +1,16 @@
 document.addEventListener("DOMContentLoaded", () => {
-
-    // Elementos principales
     const generateBtn = document.getElementById("generate-btn");
     const qrContainer = document.getElementById("qr-code");
     const sizeSelect = document.getElementById("qr-size");
     const colorInput = document.getElementById("qr-color");
     const downloadBtn = document.getElementById("download-btn");
-    const saveBtn = document.getElementById("save-btn"); // Cambiado de save-device-btn a save-btn
+    const saveBtn = document.getElementById("save-btn");
     const clearBtn = document.getElementById("clear-btn");
     const shareBtn = document.getElementById("share-btn");
-
-    // Inputs para cada pestaña
     const textInput = document.getElementById("text-input");
     const urlInput = document.getElementById("url-input");
     const imageInput = document.getElementById("image-input");
     const fileName = document.getElementById("file-name");
-
-    // Elementos del modal
     const saveModal = document.getElementById("save-modal");
     const cancelSave = document.getElementById("cancel-save");
     const confirmSave = document.getElementById("confirm-save");
@@ -24,17 +18,31 @@ document.addEventListener("DOMContentLoaded", () => {
     const saveFormat = document.getElementById("save-format");
     const saveFolder = document.getElementById("save-folder");
     const customFolderGroup = document.getElementById("custom-folder-group");
-    const customFolderName = document.getElementById("custom-folder-name");
-
-    // Historial
     const historyList = document.getElementById("history-list");
     const clearHistoryBtn = document.getElementById("clear-history");
     const exportHistoryBtn = document.getElementById("export-history");
 
     let selectedImage = null;
-    let historialQRs = []; // Array para guardar el historial
+    let historialQRs = [];
 
-    // Sistema de pestañas
+    function cargarHistorialGuardado() {
+        const historialGuardado = localStorage.getItem("historialQRs");
+        if (historialGuardado) {
+            try {
+                historialQRs = JSON.parse(historialGuardado);
+                actualizarHistorial();
+            } catch (e) {
+                historialQRs = [];
+            }
+        }
+    }
+
+    function guardarHistorial() {
+        localStorage.setItem("historialQRs", JSON.stringify(historialQRs));
+    }
+
+    cargarHistorialGuardado();
+
     const tabs = document.querySelectorAll(".tab");
     const tabContents = document.querySelectorAll(".tab-content");
 
@@ -47,7 +55,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Manejar la selección de imagen
     imageInput.addEventListener("change", () => {
         selectedImage = imageInput.files[0] || null;
         if (selectedImage) {
@@ -57,7 +64,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Mostrar/ocultar campo de carpeta personalizada en el modal
     saveFolder.addEventListener("change", () => {
         if (saveFolder.value === "custom") {
             customFolderGroup.style.display = "block";
@@ -66,7 +72,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Botón GENERAR QR
     generateBtn.addEventListener("click", () => {
         const activeTab = document.querySelector(".tab.active").dataset.tab;
         let valor = "";
@@ -75,7 +80,6 @@ document.addEventListener("DOMContentLoaded", () => {
             valor = textInput.value.trim();
         } else if (activeTab === "url") {
             valor = urlInput.value.trim();
-            // Asegurar que la URL tenga http:// si no lo tiene
             if (valor && !valor.startsWith("http")) {
                 valor = "https://" + valor;
             }
@@ -106,12 +110,9 @@ document.addEventListener("DOMContentLoaded", () => {
         generarQR(valor, activeTab);
     });
 
-    // Función para GENERAR el QR
     function generarQR(texto, tipo = "texto") {
-        // Limpiar contenedor
         qrContainer.innerHTML = "";
 
-        // Crear nuevo QR
         new QRCode(qrContainer, {
             text: texto,
             width: Number(sizeSelect.value),
@@ -121,22 +122,17 @@ document.addEventListener("DOMContentLoaded", () => {
             correctLevel: QRCode.CorrectLevel.H
         });
 
-        // Esperar un momento para que se genere el QR
         setTimeout(() => {
-            // Habilitar botones
             downloadBtn.disabled = false;
             saveBtn.disabled = false;
             shareBtn.disabled = false;
             
-            // Guardar en historial
             guardarEnHistorial(texto, tipo);
             
-            // Mostrar mensaje
             mostrarMensaje("¡QR generado con éxito!");
         }, 100);
     }
 
-    // Función para guardar en historial
     function guardarEnHistorial(texto, tipo) {
         const img = qrContainer.querySelector("img");
         if (!img) return;
@@ -149,17 +145,22 @@ document.addEventListener("DOMContentLoaded", () => {
             fecha: new Date().toLocaleString()
         };
 
-        historialQRs.unshift(nuevoQR); // Añadir al principio
-        if (historialQRs.length > 10) historialQRs.pop(); // Mantener solo 10
+        historialQRs.unshift(nuevoQR);
+        if (historialQRs.length > 20) historialQRs.pop();
         
+        guardarHistorial();
         actualizarHistorial();
     }
 
-    // Función para actualizar el historial en la interfaz
     function actualizarHistorial() {
         if (!historyList) return;
         
         historyList.innerHTML = "";
+        
+        if (historialQRs.length === 0) {
+            historyList.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 20px; color: #999;">No hay códigos QR en el historial</div>';
+            return;
+        }
         
         historialQRs.forEach(item => {
             const historyItem = document.createElement("div");
@@ -172,10 +173,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     <img src="${item.imagen}" alt="QR">
                 </div>
                 <div class="history-text">${item.texto}</div>
+                <div style="font-size: 10px; color: #999; margin-top: 5px;">${item.fecha}</div>
             `;
             
             historyItem.addEventListener("click", () => {
-                // Cargar QR del historial
                 qrContainer.innerHTML = "";
                 const img = document.createElement("img");
                 img.src = item.imagen;
@@ -195,7 +196,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Botón DESCARGAR
     downloadBtn.addEventListener("click", () => {
         const img = qrContainer.querySelector("img");
         if (!img) {
@@ -211,7 +211,6 @@ document.addEventListener("DOMContentLoaded", () => {
         mostrarMensaje("Descargando QR...");
     });
 
-    // Botón GUARDAR EN DISPOSITIVO (abre el modal)
     saveBtn.addEventListener("click", () => {
         const img = qrContainer.querySelector("img");
         if (!img) {
@@ -219,11 +218,9 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
         
-        // Mostrar modal
         saveModal.style.display = "flex";
     });
 
-    // Confirmar guardado desde el modal
     confirmSave.addEventListener("click", () => {
         const img = qrContainer.querySelector("img");
         if (!img) return;
@@ -231,58 +228,81 @@ document.addEventListener("DOMContentLoaded", () => {
         let nombreArchivo = saveFilename.value.trim() || "codigo-qr";
         const formato = saveFormat.value;
         
-        // Añadir extensión según formato
         if (formato === "png") nombreArchivo += ".png";
         else if (formato === "jpg") nombreArchivo += ".jpg";
         else if (formato === "svg") nombreArchivo += ".svg";
         
-        // Crear enlace de descarga
         const a = document.createElement("a");
         a.href = img.src;
         a.download = nombreArchivo;
         a.click();
         
-        // Cerrar modal
         saveModal.style.display = "none";
         mostrarMensaje("QR guardado en el dispositivo");
     });
 
-    // Cancelar guardado
     cancelSave.addEventListener("click", () => {
         saveModal.style.display = "none";
     });
 
-    // Cerrar modal si se hace clic fuera
     window.addEventListener("click", (e) => {
         if (e.target === saveModal) {
             saveModal.style.display = "none";
         }
     });
 
-    // Botón LIMPIAR
+    if (clearHistoryBtn) {
+        clearHistoryBtn.addEventListener("click", () => {
+            if (confirm("¿Estás seguro de que quieres borrar todo el historial?")) {
+                historialQRs = [];
+                guardarHistorial();
+                actualizarHistorial();
+                mostrarMensaje("Historial limpiado");
+            }
+        });
+    }
+
+    if (exportHistoryBtn) {
+        exportHistoryBtn.addEventListener("click", () => {
+            if (historialQRs.length === 0) {
+                alert("No hay historial para exportar");
+                return;
+            }
+            
+            let textoHistorial = "HISTORIAL DE CÓDIGOS QR\n\n";
+            historialQRs.forEach((item, index) => {
+                textoHistorial += `${index + 1}. ${item.texto} - ${item.fecha}\n`;
+            });
+            
+            const blob = new Blob([textoHistorial], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "historial-qr.txt";
+            a.click();
+            
+            mostrarMensaje("Historial exportado");
+        });
+    }
+
     clearBtn.addEventListener("click", () => {
-        // Limpiar inputs
         textInput.value = "";
         urlInput.value = "";
         imageInput.value = "";
         
-        // Limpiar nombre de archivo
         fileName.textContent = "Ningún archivo seleccionado";
         
         selectedImage = null;
         
-        // Limpiar QR
         qrContainer.innerHTML = '<div class="qr-placeholder"><i class="fas fa-qrcode"></i><p>Tu QR aparecerá aquí</p></div>';
         
-        // Deshabilitar botones
         downloadBtn.disabled = true;
         saveBtn.disabled = true;
         shareBtn.disabled = true;
         
-        mostrarMensaje("Todo ha sido limpiado");
+        mostrarMensaje("Campos limpiados");
     });
 
-    // Botón COMPARTIR
     shareBtn.addEventListener("click", () => {
         const img = qrContainer.querySelector("img");
         if (!img) {
@@ -290,7 +310,6 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        // Verificar si el navegador soporta compartir
         if (navigator.share) {
             fetch(img.src)
                 .then(res => res.blob())
@@ -312,7 +331,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Función alternativa para compartir
     function compartirAlternativo(img) {
         const opcion = prompt(
             "Elige cómo compartir:\n" +
@@ -327,60 +345,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Botón LIMPIAR HISTORIAL
-    if (clearHistoryBtn) {
-        clearHistoryBtn.addEventListener("click", () => {
-            historialQRs = [];
-            actualizarHistorial();
-            mostrarMensaje("Historial limpiado");
-        });
-    }
-
-    // Botón EXPORTAR HISTORIAL
-    if (exportHistoryBtn) {
-        exportHistoryBtn.addEventListener("click", () => {
-            if (historialQRs.length === 0) {
-                alert("No hay historial para exportar");
-                return;
-            }
-            
-            // Crear un texto con el historial
-            let textoHistorial = "HISTORIAL DE CÓDIGOS QR\n\n";
-            historialQRs.forEach((item, index) => {
-                textoHistorial += `${index + 1}. ${item.texto} - ${item.fecha}\n`;
-            });
-            
-            // Crear archivo para descargar
-            const blob = new Blob([textoHistorial], { type: "text/plain" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "historial-qr.txt";
-            a.click();
-            
-            mostrarMensaje("Historial exportado");
-        });
-    }
-
-    // Función para mostrar mensajes temporales
     function mostrarMensaje(texto) {
         let toast = document.getElementById("message-toast");
         
         if (!toast) {
             toast = document.createElement("div");
             toast.id = "message-toast";
-            toast.style.cssText = `
-                position: fixed;
-                top: 20px;
-                right: 20px;
-                padding: 12px 20px;
-                background-color: #0066cc;
-                color: white;
-                border-radius: 5px;
-                z-index: 1000;
-                transition: all 0.3s ease;
-                transform: translateX(150%);
-            `;
             document.body.appendChild(toast);
         }
         
@@ -392,12 +362,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 2000);
     }
 
-    // Inicializar estado de botones
-    downloadBtn.disabled = true;
-    saveBtn.disabled = true;
-    shareBtn.disabled = true;
-
-    // Detectar si estamos offline
     function actualizarEstadoOffline() {
         const indicator = document.getElementById("offline-indicator");
         if (indicator) {
@@ -414,4 +378,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("offline", actualizarEstadoOffline);
     actualizarEstadoOffline();
 
+    downloadBtn.disabled = true;
+    saveBtn.disabled = true;
+    shareBtn.disabled = true;
 });
