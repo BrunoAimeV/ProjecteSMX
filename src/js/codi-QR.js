@@ -58,23 +58,34 @@ document.addEventListener("DOMContentLoaded", () => {
 
     generateBtn.addEventListener("click", () => {
         const activeTab = document.querySelector(".tab.active").dataset.tab;
-        let valor = "";
-
+        
         if (activeTab === "text") {
-            valor = textInput.value.trim();
-        } else if (activeTab === "url") {
-            valor = urlInput.value.trim();
-            if (valor && !valor.startsWith("http")) {
+            const valor = textInput.value.trim();
+            if (!valor) {
+                alert("Por favor ingresa algún texto");
+                return;
+            }
+            generarQR(valor, "texto");
+        } 
+        else if (activeTab === "url") {
+            let valor = urlInput.value.trim();
+            if (!valor) {
+                alert("Por favor ingresa una URL");
+                return;
+            }
+            if (!valor.startsWith("http")) {
                 valor = "https://" + valor;
             }
-        } else if (activeTab === "image") {
+            generarQR(valor, "url");
+        } 
+        else if (activeTab === "image") {
             if (!selectedImage) {
                 alert("Por favor selecciona una imagen");
                 return;
             }
             
-            if (selectedImage.size > 200000) {
-                alert("La imagen es muy grande (máximo 200KB)");
+            if (selectedImage.size > 500000) {
+                alert("La imagen es muy grande (máximo 500KB)");
                 return;
             }
 
@@ -83,15 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 generarQR(e.target.result, "imagen");
             };
             reader.readAsDataURL(selectedImage);
-            return;
         }
-
-        if (!valor) {
-            alert("Por favor ingresa algún contenido");
-            return;
-        }
-
-        generarQR(valor, activeTab);
     });
 
     function generarQR(texto, tipo = "texto") {
@@ -107,32 +110,44 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         setTimeout(() => {
-            downloadBtn.disabled = false;
-            shareBtn.disabled = false;
-            
-            guardarEnHistorial(texto, tipo);
-            
-            mostrarMensaje("¡QR generado con éxito!");
-        }, 100);
-    }
+            const img = qrContainer.querySelector("img");
+            if (img) {
+                downloadBtn.disabled = false;
+                shareBtn.disabled = false;
+                
+                let textoMostrar = texto;
+                if (tipo === "imagen") {
+                    textoMostrar = "🖼️ " + (selectedImage?.name || "Imagen");
+                } else if (texto.length > 30) {
+                    textoMostrar = texto.substring(0, 30) + "...";
+                }
 
-    function guardarEnHistorial(texto, tipo) {
-        const img = qrContainer.querySelector("img");
-        if (!img) return;
+                const nuevoQR = {
+                    id: Date.now(),
+                    texto: textoMostrar,
+                    tipo: tipo,
+                    imagen: img.src,
+                    fecha: new Date().toLocaleString()
+                };
 
-        const nuevoQR = {
-            id: Date.now(),
-            texto: texto.length > 30 ? texto.substring(0, 30) + "..." : texto,
-            tipo: tipo,
-            imagen: img.src,
-            fecha: new Date().toLocaleString()
-        };
-
-        historialQRs.unshift(nuevoQR);
-        if (historialQRs.length > 20) historialQRs.pop();
-        
-        guardarHistorial();
-        actualizarHistorial();
+                historialQRs.unshift(nuevoQR);
+                if (historialQRs.length > 20) historialQRs.pop();
+                
+                guardarHistorial();
+                actualizarHistorial();
+                
+                mostrarMensaje("¡QR generado con éxito!");
+            } else {
+                setTimeout(() => {
+                    const imgRetry = qrContainer.querySelector("img");
+                    if (imgRetry) {
+                        downloadBtn.disabled = false;
+                        shareBtn.disabled = false;
+                        mostrarMensaje("¡QR generado con éxito!");
+                    }
+                }, 500);
+            }
+        }, 300);
     }
 
     function actualizarHistorial() {
@@ -149,7 +164,6 @@ document.addEventListener("DOMContentLoaded", () => {
             const historyItem = document.createElement("div");
             historyItem.className = "history-item";
             historyItem.dataset.id = item.id;
-            historyItem.dataset.text = item.texto;
             
             historyItem.innerHTML = `
                 <div class="history-qr">
